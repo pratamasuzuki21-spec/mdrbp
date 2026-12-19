@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MD RBP</title>
+  <meta name="description" content="Reimburse Bensin & Parkir">
+  <meta name="theme-color" content="#0B2545">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+
+  <!-- iPhone / iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MD RBP">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <style>
+    :root { --navy:#0B2545; --orange:#F28C28; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100%; background:var(--navy); overflow:hidden; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, "Nunito Sans", sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    #app {
+      position:absolute;
+      top:env(safe-area-inset-top); bottom:env(safe-area-inset-bottom);
+      left:0; right:0; width:100%;
+      height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      border:0; background:#fff; opacity:0; transition:opacity .3s;
+    }
+    #app.ready { opacity:1; }
+
+    .screen {
+      position:fixed; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:16px;
+      background:var(--navy); color:#fff; text-align:center; padding:24px;
+      transition:opacity .3s; z-index:2;
+    }
+    .screen.hide { opacity:0; pointer-events:none; }
+    .screen img { width:96px; height:96px; border-radius:22px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+    .screen h1 { font-size:22px; font-weight:800; letter-spacing:.5px; }
+    .screen p { font-size:14px; opacity:.8; max-width:300px; line-height:1.5; }
+    .spinner {
+      width:34px; height:34px; border-radius:50%;
+      border:4px solid rgba(255,255,255,.2); border-top-color:var(--orange);
+      animation:spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .btn {
+      background:var(--orange); color:#fff; border:0; border-radius:12px;
+      padding:12px 22px; font-size:15px; font-weight:700; text-decoration:none;
+    }
+    .btn.ghost { background:transparent; border:1.5px solid rgba(255,255,255,.5); }
+    #offline, #setup { display:none; }
+  </style>
+</head>
+<body>
+
+  <!-- Splash saat memuat -->
+  <div id="splash" class="screen">
+    <img src="icon-192.png" alt="">
+    <h1>MD RBP</h1>
+    <p>Reimburse Bensin &amp; Parkir</p>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Tampil kalau tidak ada internet -->
+  <div id="offline" class="screen">
+    <img src="icon-192.png" alt="">
+    <h1>Tidak ada koneksi</h1>
+    <p>MD RBP butuh internet untuk menyimpan data dan foto struk. Cek sinyal/Wi-Fi lalu coba lagi.</p>
+    <button class="btn" onclick="location.reload()">Coba lagi</button>
+  </div>
+
+  <!-- Tampil kalau URL Apps Script belum diisi -->
+  <div id="setup" class="screen">
+    <h1>URL belum diisi</h1>
+    <p>Buka file <b>index.html</b>, isi <b>APPS_SCRIPT_URL</b> dengan URL Web App (yang berakhiran /exec).</p>
+  </div>
+
+  <iframe id="app" title="MD RBP"
+          allow="camera; clipboard-write; fullscreen"
+          referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+  <script>
+    // =====================================================
+    //  GANTI dengan URL Web App Apps Script MD RBP kamu
+    //  (Deploy > Manage deployments > Web app URL, akhiran /exec)
+    // =====================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT/exec";
+
+    const $ = id => document.getElementById(id);
+    const frame = $("app");
+
+    function show(id) {
+      ["splash","offline","setup"].forEach(s => {
+        const el = $(s);
+        if (s === id) { el.style.display = "flex"; el.classList.remove("hide"); }
+        else if (s === "splash") el.classList.add("hide");
+        else el.style.display = "none";
+      });
+    }
+
+    function start() {
+      if (APPS_SCRIPT_URL.includes("GANTI_DENGAN")) return show("setup");
+      if (!navigator.onLine) return show("offline");
+
+      frame.onload = () => {
+        frame.classList.add("ready");
+        $("splash").classList.add("hide");
+      };
+      frame.src = APPS_SCRIPT_URL;
+
+      // Jaga-jaga: kalau 20 detik belum muat, tampilkan app apa adanya
+      setTimeout(() => { frame.classList.add("ready"); $("splash").classList.add("hide"); }, 20000);
+    }
+
+    window.addEventListener("offline", () => show("offline"));
+    window.addEventListener("online", () => location.reload());
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+
+    start();
+  </script>
+</body>
+</html>
