@@ -1,6 +1,6 @@
 // Service worker MD RBP — menyimpan "cangkang" aplikasi supaya cepat dibuka
 // dan bisa di-install. Data reimburse tetap lewat Apps Script (online).
-const CACHE = "mdrbp-v1";
+const CACHE = "mdrbp-v2";
 const SHELL = [
   "./",
   "./index.html",
